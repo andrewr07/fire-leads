@@ -1,28 +1,31 @@
 // `scan` edge function — scanner+AI ingest for Winnebago County fire dispatch.
-// Cron-invoked (like `poll`). Polls Broadcastify Calls for recent Fire Dispatch
-// calls, transcribes each (Whisper), extracts a dispatch, and upserts fire leads
-// into the SAME incidents table the console reads.
+// Cron-invoked. Discovers fire-dispatch groups in the county, pulls recent calls,
+// transcribes them, extracts structure fires, and upserts leads into the same
+// incidents table the console reads.
 //
-// SAFE-BY-DEFAULT DORMANT: returns 503 and does nothing unless BOTH
-// BROADCASTIFY_CALLS_API_KEY and OPENAI_API_KEY are set. Enabling is a secret
-// change, not a code change.
+// SAFE-BY-DEFAULT DORMANT: 503s and does nothing unless the Broadcastify creds and
+// a transcription key are set.
 //
-// Two integration points are built to the documented APIs but UNVERIFIED until a
-// key exists (same situation Tracerfy was in) — CONFIRM on first live run:
-//   (A) Broadcastify Calls list endpoint + field names.
-//   (B) OpenAI Whisper transcription request.
+// FILTER FUNNEL (coarse -> fine):
+//   1. Source  : only groups tagged Fire Dispatch (tagId 3) in the county (ctid).
+//   2. Time    : only calls newer than the last cursor (archives lag ~15 min).
+//   3. Content : transcribe -> extractDispatch classifies the call; non-fire
+//                (medical, vehicle, brush, trash, chatter) is dropped.
+//   4. Address : a lead must have a real street address (no freeway/placeholder).
+//   5. Dedup   : many transmissions about one fire collapse to one incident
+//                (agency + Central-day + address).
+// Steps 3–5 live in scanner_ingest.ts / scanner_extract.ts / scoring.ts and are
+// config-driven (the `config` table's capture lists + score weights), tunable
+// without a redeploy.
 
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { Config } from "../poll/config.ts";
-import {
-  type Call,
-  type CallsClient,
-  runScannerIngest,
-  type Transcriber,
-} from "../poll/scanner_ingest.ts";
+import { mintJwtNow } from "../poll/bcfy_jwt.ts";
+import { type Call, type CallsClient, runScannerIngest, type Transcriber } from "../poll/scanner_ingest.ts";
 import type { ExistingIncident, IncidentRow, RunRecord, Store } from "../poll/poll_core.ts";
 
 const AGENCY_ID = "WINNEBAGO_FIRE";
+const BCFY = "https://api.bcfy.io/calls/v1";
 
 function makeStore(sb: SupabaseClient): Store {
   return {
@@ -65,56 +68,78 @@ function makeStore(sb: SupabaseClient): Store {
   };
 }
 
-// (A) Broadcastify Calls — list recent calls for the configured group since a cursor.
-function makeCallsClient(apiKey: string, groupId: string): CallsClient {
+type BcfyCreds = { apiKey: string; keyId: string; appId: string };
+
+// Broadcastify Calls consumer: Fire Dispatch groups in the county (filter 1) ->
+// recent calls per group via archives (filter 2).
+function makeBcfyCallsClient(creds: BcfyCreds, ctid: string, tagId: string): CallsClient {
   return {
     async listNewCalls(sinceId) {
-      // CONFIRM endpoint/params/fields against the Broadcastify Calls Client API docs.
-      const url = new URL("https://api.broadcastify.com/calls/v1/calls");
-      url.searchParams.set("group", groupId);
-      if (sinceId) url.searchParams.set("after", sinceId);
-      const res = await fetch(url, { headers: { "Authorization": `Bearer ${apiKey}` } });
-      if (!res.ok) throw new Error(`broadcastify calls HTTP ${res.status}`);
-      const body = await res.json() as { calls?: Array<Record<string, unknown>> };
-      const calls: Call[] = (body.calls ?? []).map((c) => ({
-        id: String(c.id ?? c.callId ?? c.filename),
-        timestamp: new Date(Number(c.start ?? c.ts ?? c.timestamp) * 1000 || String(c.start)).toISOString(),
-        audioUrl: String(c.audioUrl ?? c.url ?? c.enc),
-        channelLabel: c.display ? String(c.display) : undefined,
-      }));
-      const cursor = calls.length ? calls[calls.length - 1].id : sinceId;
-      return { calls, cursor };
+      const jwt = await mintJwtNow(creds);
+      const auth = { "Authorization": `Bearer ${jwt}` };
+
+      // Filter 1 — groups tagged Fire Dispatch in this county.
+      const gRes = await fetch(`${BCFY}/groups_ctid/${ctid}`, {
+        method: "POST",
+        headers: { ...auth, "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ tagId, secs_ago: "86400" }),
+      });
+      if (!gRes.ok) throw new Error(`bcfy groups_ctid HTTP ${gRes.status}`);
+      const groups = (await gRes.json() as { groupId: string }[]) ?? [];
+
+      // Filter 2 — recent calls only.
+      const now = Math.floor(Date.now() / 1000);
+      const sinceTs = sinceId ? Number(sinceId) : now - 1800; // first run: last 30 min
+      const start = Math.max(sinceTs, now - 28800); // archives window cap is 8h
+      const calls: Call[] = [];
+      let maxTs = sinceTs;
+
+      for (const g of groups) {
+        const aRes = await fetch(`${BCFY}/group_archives/${g.groupId}/${start}/${now}`, { headers: auth });
+        if (!aRes.ok) continue; // one group failing never stops the rest
+        const body = await aRes.json() as { calls?: { groupId: string; ts: number; url: string }[] };
+        for (const c of body.calls ?? []) {
+          if (c.ts <= sinceTs) continue; // already processed in a prior run
+          calls.push({ id: `${c.groupId}-${c.ts}`, timestamp: new Date(c.ts * 1000).toISOString(), audioUrl: c.url });
+          if (c.ts > maxTs) maxTs = c.ts;
+        }
+      }
+      calls.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+      return { calls, cursor: String(maxTs) };
     },
   };
 }
 
-// (B) OpenAI Whisper — download the call audio and transcribe it.
-function makeTranscriber(openaiKey: string): Transcriber {
+// OpenAI Whisper transcription (default). For NVIDIA, set TRANSCRIBE_URL to the
+// NVIDIA endpoint and TRANSCRIBE_MODEL accordingly; the request shape is the same
+// OpenAI-compatible multipart /audio/transcriptions.
+function makeTranscriber(key: string, url: string, model: string): Transcriber {
   return {
     async transcribe(call) {
       const audio = await fetch(call.audioUrl);
       if (!audio.ok) throw new Error(`audio HTTP ${audio.status}`);
       const form = new FormData();
-      form.append("file", await audio.blob(), `${call.id}.m4a`);
-      form.append("model", "whisper-1");
+      const name = call.audioUrl.endsWith(".m4a") ? `${call.id}.m4a` : `${call.id}.mp3`;
+      form.append("file", await audio.blob(), name);
+      form.append("model", model);
       form.append("prompt", "Fire department dispatch: apparatus, incident type, street address, cross streets.");
-      const res = await fetch("https://api.openai.com/v1/audio/transcriptions", {
-        method: "POST",
-        headers: { "Authorization": `Bearer ${openaiKey}` },
-        body: form,
-      });
-      if (!res.ok) throw new Error(`whisper HTTP ${res.status}`);
+      const res = await fetch(url, { method: "POST", headers: { "Authorization": `Bearer ${key}` }, body: form });
+      if (!res.ok) throw new Error(`transcribe HTTP ${res.status}`);
       return ((await res.json()) as { text?: string }).text ?? "";
     },
   };
 }
 
 Deno.serve(async () => {
-  const callsKey = Deno.env.get("BROADCASTIFY_CALLS_API_KEY") ?? "";
-  const openaiKey = Deno.env.get("OPENAI_API_KEY") ?? "";
-  if (!callsKey || !openaiKey) {
+  const creds: BcfyCreds = {
+    apiKey: Deno.env.get("BROADCASTIFY_API_KEY") ?? "",
+    keyId: Deno.env.get("BROADCASTIFY_KEY_ID") ?? "",
+    appId: Deno.env.get("BROADCASTIFY_APP_ID") ?? "",
+  };
+  const transcribeKey = Deno.env.get("OPENAI_API_KEY") ?? Deno.env.get("NVIDIA_API_KEY") ?? "";
+  if (!creds.apiKey || !creds.keyId || !creds.appId || !transcribeKey) {
     return Response.json(
-      { ok: false, dormant: true, reason: "scanner dormant — set BROADCASTIFY_CALLS_API_KEY and OPENAI_API_KEY" },
+      { ok: false, dormant: true, reason: "scanner dormant — set BROADCASTIFY_API_KEY/KEY_ID/APP_ID and a transcription key" },
       { status: 503 },
     );
   }
@@ -123,14 +148,18 @@ Deno.serve(async () => {
     auth: { persistSession: false },
   });
 
-  const groupId = Deno.env.get("BROADCASTIFY_FIRE_GROUP") ?? "";
+  const ctid = Deno.env.get("BROADCASTIFY_FIRE_CTID") ?? "691"; // Winnebago County
+  const tagId = Deno.env.get("BROADCASTIFY_FIRE_TAGID") ?? "3"; // Fire Dispatch
+  const transcribeUrl = Deno.env.get("TRANSCRIBE_URL") ?? "https://api.openai.com/v1/audio/transcriptions";
+  const transcribeModel = Deno.env.get("TRANSCRIBE_MODEL") ?? "whisper-1";
+
   const { data: cur } = await sb.from("config").select("value").eq("key", "scanner_cursor").maybeSingle();
   const sinceId = (cur?.value ?? null) as string | null;
   const { data: cityRow } = await sb.from("config").select("value").eq("key", "scanner_default_city").maybeSingle();
 
   const result = await runScannerIngest({
-    calls: makeCallsClient(callsKey, groupId),
-    transcriber: makeTranscriber(openaiKey),
+    calls: makeBcfyCallsClient(creds, ctid, tagId),
+    transcriber: makeTranscriber(transcribeKey, transcribeUrl, transcribeModel),
     store: makeStore(sb),
     now: () => new Date(),
     sinceId,
