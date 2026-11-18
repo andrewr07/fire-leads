@@ -1,0 +1,36 @@
+{
+  "incidents": {
+    "active": [
+      {
+        "ID": "a1-sf",
+        "AgencyID": "EMS1384",
+        "PulsePointIncidentCallType": "SF",
+        "FullDisplayAddress": "4905 S WILTON PL, Los Angeles",
+        "CallReceivedDateTime": "2026-11-15T07:50:00Z",
+        "ClosedDateTime": "",
+        "Latitude": "34.0005",
+        "Longitude": "-118.3176",
+        "Unit": [
+          { "UnitID": "E34", "PulsePointDispatchStatus": "AK" },
+          { "UnitID": "T34", "PulsePointDispatchStatus": "OS" },
+          { "UnitID": "RA34", "PulsePointDispatchStatus": "OS" }
+        ]
+      }
+    ],
+    "recent": [
+      {
+        "ID": "r1-gf",
+        "AgencyID": "EMS1384",
+        "PulsePointIncidentCallType": "GF",
+        "FullDisplayAddress": "100 N MAIN ST, Los Angeles",
+        "CallReceivedDateTime": "2026-11-15T06:10:00Z",
+        "ClosedDateTime": "2026-11-15T06:25:00Z",
+        "Latitude": "34.0500",
+        "Longitude": "-118.2400",
+        "Unit": [
+          { "UnitID": "E1", "PulsePointDispatchStatus": "CL" }
+        ]
+      }
+    ]
+  }
+}

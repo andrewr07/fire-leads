@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fire Leads — LA</title>
+  <style>
+    :root {
+      --bg: #f4f5f7; --panel: #ffffff; --ink: #1b2430; --muted: #6b7684;
+      --line: #e3e7ec; --accent: #b4321f; --accent-ink: #fff;
+      --hot: #c62828; --warm: #e08600; --cold: #5b6673;
+      --ok: #1f8a4c; --bad: #c62828; --shadow: 0 1px 3px rgba(16,24,40,.08);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #11151a; --panel: #1a2029; --ink: #e8edf3; --muted: #9aa6b2;
+        --line: #2a323c; --accent: #e05a43; --accent-ink: #17120f;
+        --hot: #ff6b5e; --warm: #ffb24d; --cold: #8a97a6; --shadow: none;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink);
+      font: 15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+    header h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: .2px; }
+    header .spacer { flex: 1; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 650; }
+    .pill.Hot { background: var(--hot); color: #fff; }
+    .pill.Warm { background: var(--warm); color: #17120f; }
+    .pill.Cold { background: var(--cold); color: #fff; }
+    main { max-width: 980px; margin: 0 auto; padding: 16px; }
+    .banner { padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-weight: 600; }
+    .banner.stale { background: var(--bad); color: #fff; }
+    .banner.info { background: var(--panel); border: 1px solid var(--line); color: var(--muted); font-weight: 500; }
+    .meta { color: var(--muted); font-size: 13px; }
+    .row { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; box-shadow: var(--shadow); }
+    .row .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .row .addr { font-weight: 600; }
+    .row .sub { color: var(--muted); font-size: 13px; margin-top: 3px; }
+    .badge { font-size: 11px; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }
+    .badge.retyped { border-color: var(--warm); color: var(--warm); }
+    .badge.dnc { border-color: var(--bad); color: var(--bad); font-weight: 650; }
+    button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 8px; padding: 6px 12px; }
+    button.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    a { color: var(--accent); }
+    .controls { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+    .owner { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 14px; }
+    label.toggle { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 14px; }
+    /* login */
+    .login { max-width: 340px; margin: 10vh auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px; box-shadow: var(--shadow); }
+    .login h2 { margin: 0 0 4px; font-size: 18px; }
+    .login input { width: 100%; padding: 9px 11px; margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+    .login button { width: 100%; margin-top: 14px; }
+    .err { color: var(--bad); font-size: 13px; margin-top: 10px; min-height: 18px; }
+    .disclaimer { margin-top: 20px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <!-- Login -->
+  <section id="login" class="login hidden">
+    <h2>Fire Leads</h2>
+    <div class="meta">Owner sign-in</div>
+    <form id="loginForm" autocomplete="on">
+      <input id="email" type="email" placeholder="email" autocomplete="username" required />
+      <input id="password" type="password" placeholder="password" autocomplete="current-password" required />
+      <button class="primary" type="submit">Sign in</button>
+    </form>
+    <div id="loginErr" class="err"></div>
+  </section>
+
+  <!-- Console -->
+  <div id="app" class="hidden">
+    <header>
+      <h1>🔥 Fire Leads — LA</h1>
+      <span id="pollMeta" class="meta"></span>
+      <span class="spacer"></span>
+      <span id="who" class="meta"></span>
+      <button id="logout">Sign out</button>
+    </header>
+    <main>
+      <div id="banner"></div>
+      <div class="controls">
+        <button id="prevDay">◀ Prev</button>
+        <strong id="dayLabel"></strong>
+        <button id="nextDay">Next ▶</button>
+        <span class="spacer" style="flex:1"></span>
+        <label class="toggle"><input type="checkbox" id="tier2Toggle" /> Show context calls (Tier 2)</label>
+        <button id="csvBtn">Export CSV</button>
+      </div>
+      <div id="leads"></div>
+      <div id="empty" class="banner info hidden">No captured leads for this day.</div>
+      <p class="disclaimer" id="disclaimer">
+        Leads are fire-dispatch records for your use only. Cold-contacting fire victims is
+        regulated (TCPA / DNC and some local anti-solicitation rules) — you own compliance.
+        Rows flagged <span class="badge dnc">DNC</span> or <span class="badge dnc">LITIGATOR</span>
+        should not be called. Not legal advice.
+      </p>
+    </main>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/terms/" xmlns:foaf="http://xmlns.com/foaf/0.1/" xmlns:og="http://ogp.me/ns#" xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#" xmlns:schema="http://schema.org/" xmlns:sioc="http://rdfs.org/sioc/ns#" xmlns:sioct="http://rdfs.org/sioc/types#" xmlns:skos="http://www.w3.org/2004/02/skos/core#" xmlns:xsd="http://www.w3.org/2001/XMLSchema#" version="2.0" xml:base="https://lafd.org/">
+  <channel>
+    <title>Alerts Feed</title>
+    <link>https://lafd.org/</link>
+    <description><![CDATA[Alerts Feeds -- Los Angeles Fire Department]]></description>
+    <language>en</language>
+        <atom:link rel="self" href="https://lafd.org/alerts-rss.xml"/>
+<lastBuildDate>Sun, 15 Nov 2026 16:36:35 -0800</lastBuildDate>
+<pubDate>Sun, 15 Nov 26 16:34:00 -0800</pubDate>
+<item>
+  <title><a href="/alert/hiker-rescue-11152026-inc1151" hreflang="en">Hiker Rescue 11/15/2026 INC#1151</a></title>
+  <link><a href="/alert/hiker-rescue-11152026-inc1151" hreflang="en">view</a></link>
+  <description>Hiker Rescue; INC#1151; 03:39PM; 2050 N Palisades Dr; MAP: &amp;lt;a href="https://bit.ly/4kk1ipp" target="_blank" rel="noopener"&amp;gt;https://bit.ly/4kk1ipp&amp;lt;/a&amp;gt;; Pacific Palisades; Fire companies and LAFD air operations responded to a reported injured hiker.  The LAFD found an adult male injured and the patient was treated and transported to a local hospital via Air Ambulance.  Nothing further.  ; FS 23; Batt 9; West Bureau; Council District 11; BC17  BP23  E23  E269  H1  H7  HA1  HA7  RA69  RH114  T69; CH7; 20; Jamie Stewart</description>
+  <category>Hiker Rescue</category>
+          <category>West</category>
+          <category>Pacific Palisades</category>
+          <guid isPermaLink="false"><a href="/alert/hiker-rescue-11152026-inc1151" hreflang="en">view</a></guid>
+          <pubDate>Sunday, November 15, 2026 - 16:34
+</pubDate>
+          <source url="https://lafd.org/alerts-rss.xml">Alerts Feed</source>
+          </item>
+<item>
+  <title><a href="/alert/knockdown-structure-fire-11142026-inc1042" hreflang="en">[KNOCKDOWN] Structure Fire 11/14/2026 INC#1042</a></title>
+  <link><a href="/alert/knockdown-structure-fire-11142026-inc1042" hreflang="en">view</a></link>
+  <description>[KNOCKDOWN] Structure Fire; INC#1042; 02:08PM; 317 W 52nd Pl; MAP: &amp;lt;a href="https://bit.ly/4zHvnnC" target="_blank" rel="noopener"&amp;gt;https://bit.ly/4zHvnnC&amp;lt;/a&amp;gt;; South Park; 52nd IC declared a knockdown at 1407 hours.  Firefighters extinguished the fire within 14 minutes of the 911 call.  Nothing further.; FS 46; Batt 13; South Bureau; Council District 9; BC1  BC13  E21  E221  E233  E266  E33  E46  E66  EM13  RA246  RA33  T21  T33  T66; CH9; 14; Jamie Stewart</description>
+  <category>Structure Fire</category>
+          <category>South</category>
+          <category>South Park</category>
+          <guid isPermaLink="false"><a href="/alert/knockdown-structure-fire-11142026-inc1042" hreflang="en">view</a></guid>
+          <pubDate>Saturday, November 14, 2026 - 14:07
+</pubDate>
+          <source url="https://lafd.org/alerts-rss.xml">Alerts Feed</source>
+          </item>
+<item>
+  <title><a href="/alert/structure-fire-11142026-inc1042" hreflang="en">Structure Fire 11/14/2026 INC#1042</a></title>
+  <link><a href="/alert/structure-fire-11142026-inc1042" hreflang="en">view</a></link>
+  <description>Structure Fire; INC#1042; 01:53PM; 317 W 52nd Pl; MAP: &amp;lt;a href="https://bit.ly/4zHvnnC" target="_blank" rel="noopener"&amp;gt;https://bit.ly/4zHvnnC&amp;lt;/a&amp;gt;; South Park; First arriving fire companies report a 2 story 4-plex with smoke showing in the rear.  Fire fighters operated in an offensive mode.  Two individuals were treated on scene and transported to a local hospital via LAFD paramedics.  Cause of the fire is undetermined.  LAPD and the Department of Transportation requested.  Primary and secondary searches for more patients is clear. ; FS 46; Batt 13; South Bureau; Council District 9; BC1  BC13  E21  E221  E233  E266  E33  E46  E66  EM13  RA246  RA33  T21  T33  T66; CH9; 14; Jamie Stewart</description>
+  <category>Structure Fire</category>
+          <category>South</category>
+          <category>South Park</category>
+          <guid isPermaLink="false"><a href="/alert/structure-fire-11142026-inc1042" hreflang="en">view</a></guid>
+          <pubDate>Saturday, November 14, 2026 - 14:02
+</pubDate>
+          <source url="https://lafd.org/alerts-rss.xml">Alerts Feed</source>
+          </item>
+<item>
+  <title><a href="/alert/knockdown-structure-fire-11142026-inc0881" hreflang="en">[KNOCKDOWN] Structure Fire 11/14/2026 INC#0881</a></title>
+  <link><a href="/alert/knockdown-structure-fire-11142026-inc0881" hreflang="en">view</a></link>
+  <description>[KNOCKDOWN] Structure Fire; INC#0881; 12:51PM; 860 N Moraga Dr; MAP: &amp;lt;a href="https://bit.ly/4khVih4" target="_blank" rel="noopener"&amp;gt;https://bit.ly/4khVih4&amp;lt;/a&amp;gt;; Bel-Air; Moraga IC has declared a knockdown at 1249 hours.  Firefighters extinguished the fire within 28 minutes of the 911 call.   The incident commander updated the occupancy type to a 5-6 unit garden style apartment complex with 2 units that involved with fire.  No injuries reported at this time and no patients reported.  Primary and secondary search for patients are clear.  Department of Transportation requested and LAPD requested.  Cause of the fire is undetermined at this time.  Nothing further.; FS 19; Batt 9; West Bureau; Council District 5; AC4  AC40  BC10  BC18  BC5  BC9  E109  E19  E227  E237  E261  E263  E269  E27  E37  E43  E59  E62  EM14  EM9  HM21  HR3  RA27  RA37  RA837  SO1  T27  T37  T61  T63  T69  UR27  UR88; CH9; 14  18; Jamie Stewart</description>
+  <category>Structure Fire</category>
+          <category>West</category>
+          <category>Bel-Air</category>
+          <guid isPermaLink="false"><a href="/alert/knockdown-structure-fire-11142026-inc0881" hreflang="en">view</a></guid>
+          <pubDate>Saturday, November 14, 2026 - 12:30
+</pubDate>
+          <source url="https://lafd.org/alerts-rss.xml">Alerts Feed</source>
+          </item>
+<item>
+  <title><a href="/alert/structure-fire-11142026-inc0881" hreflang="en">Structure Fire 11/14/2026 INC#0881</a></title>
+  <link><a href="/alert/structure-fire-11142026-inc0881" hreflang="en">view</a></link>
+  <description>Structure Fire; INC#0881; 12:18PM; 860 N Moraga Dr; MAP: &amp;lt;a href="https://bit.ly/4khVih4" target="_blank" rel="noopener"&amp;gt;https://bit.ly/4khVih4&amp;lt;/a&amp;gt;; Bel-Air; First arriving fire companies report a 2 story duplex with fire showing from the 2nd floor.  Firefighters are operating in an offensive mode.  Moraga IC has requested additional fire units for assistance.  ; FS 19; Batt 9; West Bureau; Council District 5; AC4  AC40  BC10  BC18  BC5  BC9  E109  E19  E227  E237  E261  E263  E269  E37  E43  E59  E62  EM14  EM9  HM21  HR3  RA27  RA37  RA837  SO1  T27  T37  T61  T63  T69  UR27  UR88; CH9; 14  18; Jamie Stewart</description>
+  <category>Structure Fire</category>
+          <category>West</category>
+          <category>Bel-Air</category>
+          <guid isPermaLink="false"><a href="/alert/structure-fire-11142026-inc0881" hreflang="en">view</a></guid>
+          <pubDate>Saturday, November 14, 2026 - 12:26
+</pubDate>
+          <source url="https://lafd.org/alerts-rss.xml">Alerts Feed</source>
+          </item>
+<item>
+  <title><a href="/alert/lafd-operations-complete-structure-fire-11092026-inc0060" hreflang="en">[LAFD OPERATIONS COMPLETE ] Structure Fire 11/09/2026 INC#0060</a></title>
+  <link><a href="/alert/lafd-operations-complete-structure-fire-11092026-inc0060" hreflang="en">view</a></link>
+  <description>[LAFD OPERATIONS COMPLETE ] Structure Fire; INC#0060; 01:02AM; Fire Watch At 5505 Alameda Stage Alameda North Of Slauson; MAP: &amp;lt;a href="https://bit.ly/4zBPXpk" target="_blank" rel="noopener"&amp;gt;https://bit.ly/4zBPXpk&amp;lt;/a&amp;gt;; Central-Alameda; UPDATE:  November 14th, 11:32AM - After six days of on-scene operations at the Alba Incident, LAFD will return responsibility to the property owner and demobilize the field incident management team and citywide crews.
+Crews fought the fire defensively, flowing large volumes of water onto two fully engulfed commercial buildings. In the days that followed, crews cooled large piles of smoldering debris. Operations also included continuous air monitoring in the surrounding areas and the use of heavy equipment to systematically dismantle the building and reach deep-seated pockets of hot material.
+LAFD coordinated with local businesses to minimize impacts, and worked with local power and communications companies to restore utilities services to businesses and residents. Crews cleared debris from the streets in preparation for restoring public access later today.
+Thankfully, there were no reported injuries to civilians or firefighters related to this incident. ; FS 21; Batt 13; South Bureau; Council District 9; CH7; 14  18  19  20; Jamie Stewart</description>
+  <category>Structure Fire</category>
+          <category>South</category>
+          <category>Central-Alameda</category>
+          <guid isPermaLink="false"><a href="/alert/lafd-operations-complete-structure-fire-11092026-inc0060" hreflang="en">view</a></guid>
+          <pubDate>Saturday, November 14, 2026 - 11:30
+</pubDate>
+          <source url="https://lafd.org/alerts-rss.xml">Alerts Feed</source>
+          </item>
+<item>
+  <title><a href="/alert/physical-rescue-11142026-inc0085" hreflang="en">PHYSICAL RESCUE 11/14/2026 INC#0085</a></title>
+  <link><a href="/alert/physical-rescue-11142026-inc0085" hreflang="en">view</a></link>
+  <description>PHYSICAL RESCUE; INC#0085; 01:16AM; Eb 101 Fy; MAP: &amp;lt;a href="https://bit.ly/3WHxrgX" target="_blank" rel="noopener"&amp;gt;https://bit.ly/3WHxrgX&amp;lt;/a&amp;gt;; Tarzana; First arriving fire companies reported a two vehicle traffic accident with one individual trapped and needing extrication.  Fire fighters extricated the individual from the vehicle.  A total of five patients were treated on scene and transported to local hospitals by LAFD paramedics.  CHP were notified (Incident #0160).  Nothing further.  ; FS 84; Batt 17; Valley Bureau; Council District 3; BC17  E105  E293  E72  E84  EM17  HR3  RA104  RA105  RA72  RA84  T93  UR88; CH8; 18; Jamie Stewart</description>
+  <category>PHYSICAL RESCUE</category>
+          <category>Valley</category>
+          <category>Tarzana</category>
+          <guid isPermaLink="false"><a href="/alert/physical-rescue-11142026-inc0085" hreflang="en">view</a></guid>
+          <pubDate>Saturday, November 14, 2026 - 01:54
+</pubDate>
+          <source url="https://lafd.org/alerts-rss.xml">Alerts Feed</source>
+          </item>
+<item>
+  <title><a href="/alert/now-out-structure-fire-11122026-inc1945" hreflang="en">[NOW OUT] Structure Fire 11/12/2026 INC#1945</a></title>
+  <link><a href="/alert/now-out-structure-fire-11122026-inc1945" hreflang="en">view</a></link>
+  <description>[NOW OUT] Structure Fire; INC#1945; 11:45PM; 17934 W Sherman Wy; MAP: &amp;lt;a href="https://bit.ly/3UP8jnU" target="_blank" rel="noopener"&amp;gt;https://bit.ly/3UP8jnU&amp;lt;/a&amp;gt;; Reseda; Sherman Way IC has has pulled all companies out of the building and are withholding overhaul until Arson has investigated the fire units.  Fire companies on the tactical channels have stated a knockdown of the fire.   LAFD paramedics have evaluated and transported two patients.  Primary and secondary searches have been completed.  Cause of the fire is undetermined at this time.  Arson has been requested and arson is enroute.  Nothing further.  ; FS 73; Batt 17; Valley Bureau; Council District 4; AC4  AC40  BC10  BC15  BC17  E100  E103  E273  E287  E290  E293  E73  E90  E93  EA1  EA2  EM15  EM17  RA100  RA104  RA70  RA903  T73  T87  T90  T93; CH9; 14  18; Jamie Stewart</description>
+  <category>Structure Fire</category>
+          <category>Valley</category>
+          <category>Reseda</category>
+          <guid isPermaLink="false"><a href="/alert/now-out-structure-fire-11122026-inc1945" hreflang="en">view</a></guid>
+          <pubDate>Thursday, November 12, 2026 - 23:23
+</pubDate>
+          <source url="https://lafd.org/alerts-rss.xml">Alerts Feed</source>
+          </item>
+<item>
+  <title><a href="/alert/structure-fire-11122026-inc1945" hreflang="en">Structure Fire 11/12/2026 INC#1945</a></title>
+  <link><a href="/alert/structure-fire-11122026-inc1945" hreflang="en">view</a></link>
+  <description>Structure Fire; INC#1945; 10:59PM; 17934 W Sherman Wy; MAP: &amp;lt;a href="https://bit.ly/3UP8jnU" target="_blank" rel="noopener"&amp;gt;https://bit.ly/3UP8jnU&amp;lt;/a&amp;gt;; Reseda; First arriving fire companies report a 2 story garden style apartment with fire showing from two units.  Firefighters are operating in an offensive mode.  LAPD notified (Incident# 4905).  The Department of Building and Safety notified and Department of Water and Power notified.   ; FS 73; Batt 17; Valley Bureau; Council District 4; AC4  AC40  BC10  BC15  BC17  E100  E103  E273  E287  E290  E293  E73  E90  E93  EM15  EM17  RA100  RA104  RA70  RA903  T73  T87  T90  T93; CH9; 14  18; Jamie Stewart</description>
+  <category>Structure Fire</category>
+          <category>Valley</category>
+          <category>Reseda</category>
+          <guid isPermaLink="false"><a href="/alert/structure-fire-11122026-inc1945" hreflang="en">view</a></guid>
+          <pubDate>Thursday, November 12, 2026 - 23:19
+</pubDate>
+          <source url="https://lafd.org/alerts-rss.xml">Alerts Feed</source>
+          </item>
+<item>
+  <title><a href="/alert/update-structure-fire-11122026-inc0153" hreflang="en">UPDATE Structure Fire 11/12/2026 INC#0153</a></title>
+  <link><a href="/alert/update-structure-fire-11122026-inc0153" hreflang="en">view</a></link>
+  <description>UPDATE Structure Fire; INC#0153; 02:59AM; 3122 S Grand Av; MAP: &amp;lt;a href="https://bit.ly/40XDwWl" target="_blank" rel="noopener"&amp;gt;https://bit.ly/40XDwWl&amp;lt;/a&amp;gt;; Historic South-Central; Update at 6:00AM: Knockdown of a pallet yard fire at 3:37AM with no injuries. Crews are expected to remain on scene for an extended overhaul. Traffic restrictions will be in place for several hours on Grand Avenue, from 30th Street to Jefferson Boulevard — motorists are encouraged to use alternate routes. LAPD INC #0457.; FS 15; Batt 13; South Bureau; Council District 9; BC11  BC13  E10  E15  E16  E210  E215  E233  E266  E294  E46  E66  EM11  HM21  RA15  RA810  SO1  T10  T15  T33  T66  T94; CH7; 14; Lyndsey Lantz</description>
+  <category>UPDATE Structure Fire</category>
+          <category>South</category>
+          <category>Historic South-Central</category>
+          <guid isPermaLink="false"><a href="/alert/update-structure-fire-11122026-inc0153" hreflang="en">view</a></guid>
+          <pubDate>Thursday, November 12, 2026 - 05:58
+</pubDate>
+          <source url="https://lafd.org/alerts-rss.xml">Alerts Feed</source>
+          </item>
+</channel>
+</rss>

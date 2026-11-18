@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>LAFD Alerts</title>
+    <item>
+      <title><a href="/alert/structure-fire-11152026-inc1140" hreflang="en">Structure Fire 11/15/2026 INC#1140</a></title>
+      <link><a href="/alert/structure-fire-11152026-inc1140" hreflang="en">view</a></link>
+      <description>Structure Fire; INC#1140; 01:53PM; 317 W 52nd Pl; MAP: &amp;lt;a href="https://bit.ly/x"&amp;gt;link&amp;lt;/a&amp;gt;; South Los Angeles; A two-story fourplex had fire showing; knockdown in 29 minutes. ; FS 33; Batt 13; South Bureau; Council District 9; E33  E46  T33  RA33  BC13  E10  T10  E57  RA57  EM13; CH3; 16; Alex Kim</description>
+      <category>Structure Fire</category>
+      <category>South</category>
+      <category>South Los Angeles</category>
+      <guid isPermaLink="false"><a href="/alert/structure-fire-11152026-inc1140">view</a></guid>
+      <pubDate>Sunday, November 15, 2026 - 14:10</pubDate>
+    </item>
+    <item>
+      <title><a href="/alert/greater-alarm-structure-fire-11152026-inc1120">Greater Alarm Structure Fire 11/15/2026 INC#1120</a></title>
+      <link><a href="/alert/greater-alarm-structure-fire-11152026-inc1120">view</a></link>
+      <description>Greater Alarm Structure Fire; INC#1120; 11:05AM; 1200 S Hope St; MAP: &amp;lt;a href="https://bit.ly/y"&amp;gt;link&amp;lt;/a&amp;gt;; Downtown; Commercial building, heavy fire. ; FS 9; Batt 1; Central Bureau; Council District 14; E9  E3  T9  T3  BC1  E10  T10  RA9  RA3  E17  T17  E4  BC11  EM1  AR1; CH1; 32; Pat Lee</description>
+      <category>Greater Alarm Structure Fire</category>
+      <category>Central</category>
+      <category>Downtown</category>
+      <guid isPermaLink="false"><a href="/alert/greater-alarm-structure-fire-11152026-inc1120">view</a></guid>
+      <pubDate>Sunday, November 15, 2026 - 11:40</pubDate>
+    </item>
+    <item>
+      <title><a href="/alert/hiker-rescue-11152026-inc1151">Hiker Rescue 11/15/2026 INC#1151</a></title>
+      <link><a href="/alert/hiker-rescue-11152026-inc1151">view</a></link>
+      <description>Hiker Rescue; INC#1151; 03:39PM; 2050 N Palisades Dr; MAP: &amp;lt;a href="https://bit.ly/z"&amp;gt;link&amp;lt;/a&amp;gt;; Pacific Palisades; Injured hiker treated and transported. ; FS 23; Batt 9; West Bureau; Council District 11; BC17  E23  RA69; CH7; 20; Jamie Stewart</description>
+      <category>Hiker Rescue</category>
+      <category>West</category>
+      <category>Pacific Palisades</category>
+      <guid isPermaLink="false"><a href="/alert/hiker-rescue-11152026-inc1151">view</a></guid>
+      <pubDate>Sunday, November 15, 2026 - 16:34</pubDate>
+    </item>
+    <item>
+      <title><a href="/alert/vehicle-fire-11152026-inc1162">Vehicle Fire 11/15/2026 INC#1162</a></title>
+      <link><a href="/alert/vehicle-fire-11152026-inc1162">view</a></link>
+      <description>Vehicle Fire; INC#1162; 05:12PM; Eb 101 Fy; MAP: &amp;lt;a href="https://bit.ly/w"&amp;gt;link&amp;lt;/a&amp;gt;; Hollywood; Car fire on the freeway. ; FS 27; Batt 5; Central Bureau; Council District 13; E27  E227; CH5; 8; Sam Diaz</description>
+      <category>Vehicle Fire</category>
+      <category>Central</category>
+      <category>Hollywood</category>
+      <guid isPermaLink="false"><a href="/alert/vehicle-fire-11152026-inc1162">view</a></guid>
+      <pubDate>Sunday, November 15, 2026 - 17:20</pubDate>
+    </item>
+  </channel>
+</rss>

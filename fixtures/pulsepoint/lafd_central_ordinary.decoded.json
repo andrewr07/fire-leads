@@ -1,0 +1,46 @@
+{
+  "incidents": {
+    "active": [
+      {
+        "ID": "b1-me",
+        "AgencyID": "EMS1384",
+        "PulsePointIncidentCallType": "ME",
+        "FullDisplayAddress": "",
+        "CallReceivedDateTime": "2026-11-15T08:00:00Z",
+        "ClosedDateTime": "",
+        "Latitude": "",
+        "Longitude": "",
+        "Unit": []
+      },
+      {
+        "ID": "b2-wsf",
+        "AgencyID": "EMS1384",
+        "PulsePointIncidentCallType": "WSF",
+        "FullDisplayAddress": "1490 SB 405 FWY",
+        "CallReceivedDateTime": "2026-11-15T09:15:00Z",
+        "ClosedDateTime": "",
+        "Latitude": "34.1700",
+        "Longitude": "-118.4700",
+        "Unit": [
+          { "UnitID": "E99", "PulsePointDispatchStatus": "AK" }
+        ]
+      }
+    ],
+    "recent": [
+      {
+        "ID": "r2-va",
+        "AgencyID": "EMS1384",
+        "PulsePointIncidentCallType": "VF",
+        "FullDisplayAddress": "742 EVERGREEN TER, Los Angeles",
+        "CallReceivedDateTime": "2026-11-15T05:00:00Z",
+        "ClosedDateTime": "2026-11-15T05:20:00Z",
+        "Latitude": "34.0100",
+        "Longitude": "-118.2000",
+        "Unit": [
+          { "UnitID": "E2", "PulsePointDispatchStatus": "CL" },
+          { "UnitID": "E3", "PulsePointDispatchStatus": "CL" }
+        ]
+      }
+    ]
+  }
+}
