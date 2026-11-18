@@ -131,10 +131,12 @@ function makeTranscriber(key: string, url: string, model: string): Transcriber {
 }
 
 Deno.serve(async () => {
+  // Verified mapping (scan-check auto-detected): the 32-char API Key is the HMAC
+  // secret, the short key id is the JWT kid, the app id is the iss.
   const creds: BcfyCreds = {
-    apiKey: Deno.env.get("BROADCASTIFY_API_KEY") ?? "",
-    keyId: Deno.env.get("BROADCASTIFY_KEY_ID") ?? "",
-    appId: Deno.env.get("BROADCASTIFY_APP_ID") ?? "",
+    apiKey: Deno.env.get("BROADCASTIFY_CALLS_SECRET") ?? "", // API Key (HMAC signing secret)
+    keyId: Deno.env.get("BROADCASTIFY_CALLS_KEY") ?? "", // API Key ID (kid)
+    appId: Deno.env.get("BROADCASTIFY_CALLS_ISSUER") ?? "", // Application ID (iss)
   };
   const transcribeKey = Deno.env.get("OPENAI_API_KEY") ?? Deno.env.get("NVIDIA_API_KEY") ?? "";
   if (!creds.apiKey || !creds.keyId || !creds.appId || !transcribeKey) {
