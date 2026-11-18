@@ -138,10 +138,10 @@ Deno.serve(async () => {
     keyId: Deno.env.get("BROADCASTIFY_CALLS_KEY") ?? "", // API Key ID (kid)
     appId: Deno.env.get("BROADCASTIFY_CALLS_ISSUER") ?? "", // Application ID (iss)
   };
-  const transcribeKey = Deno.env.get("OPENAI_API_KEY") ?? Deno.env.get("NVIDIA_API_KEY") ?? "";
+  const transcribeKey = Deno.env.get("OPENAI_API_KEY") ?? "";
   if (!creds.apiKey || !creds.keyId || !creds.appId || !transcribeKey) {
     return Response.json(
-      { ok: false, dormant: true, reason: "scanner dormant — set BROADCASTIFY_API_KEY/KEY_ID/APP_ID and a transcription key" },
+      { ok: false, dormant: true, reason: "scanner dormant — set BROADCASTIFY_CALLS_KEY/SECRET/ISSUER and OPENAI_API_KEY" },
       { status: 503 },
     );
   }
