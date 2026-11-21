@@ -15,30 +15,64 @@ export type Dispatch = { type: string; address: string | null; units: RawUnit[] 
 
 const STREET_SUFFIX =
   "Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Dr|Lane|Ln|Place|Pl|Court|Ct|Way|Parkway|Pkwy|Highway|Hwy|Terrace|Ter|Circle|Cir|Trail|Trl";
+// Street name is bounded to 1–4 whitespace-separated words so it cannot swallow
+// filler before the real house number (e.g. the unit count in
+// "Engine 2 respond to ... at 507 Glen Forest Drive" — the "2" must not anchor it).
 const ADDRESS_RE = new RegExp(
-  String.raw`\b(\d{1,6})\s+((?:[NSEW]\.?|North|South|East|West)\s+)?([A-Za-z][A-Za-z0-9 .'-]*?)\s+(${STREET_SUFFIX})\b`,
+  String.raw`\b(\d{1,6})\s+((?:[NSEW]\.?|North|South|East|West)\s+)?((?:[A-Za-z][A-Za-z0-9.'-]*\s+){0,3}[A-Za-z][A-Za-z0-9.'-]*)\s+(${STREET_SUFFIX})\b`,
   "i",
 );
 const UNIT_RE =
   /\b(Engine|Truck|Ladder|Rescue|Medic|Ambulance|Battalion|Squad|Tanker|Tender|Quint|Brush|Chief|Tower|Rehab)\s+(\d+)\b/gi;
 
+const STRUCTURE_NOUN =
+  "structure|building|house|residential|commercial|apartment|dwelling|duplex|garage|kitchen|basement|attic|chimney|porch|shed|barn|warehouse|townhouse|condo";
+const MEDICAL_RE =
+  /\b(sick|medical|ems|mva|chest pain|difficulty breathing|trouble breathing|unconscious|unresponsive|injured|injury|cardiac|arrest|overdose|stroke|seizure|fallen|diabetic|allergic|bleeding|hemorrhage|laceration|childbirth|obstetric|psych|behavioral|welfare check|lift assist|abdominal|syncope|fainting)\b/;
+
 function detectType(s: string): string | null {
-  const confirmed = /\bworking\b|\bfully involved\b|\b(second|third|fourth|greater)\s+alarm\b|\bdefensive\b/.test(s);
-  const mentionsFire = /\bfire\b|\bsmoke showing\b|\bflames\b/.test(s);
+  // Strip fire-AGENCY boilerplate so the word "fire" in a department/district
+  // name is never read as an actual fire. Dispatch on a fire channel is full of
+  // this; without stripping, every medical run on the channel scored as a fire.
+  const t = s.replace(
+    /\bfire (department|district|protection(\s+district)?|prevention|rescue|marshal|station|company|house|academy|chief|training|dispatch)\b/g,
+    " ",
+  );
+  const confirmed = /\bworking\b|\bfully involved\b|\b(second|third|fourth|greater)\s+alarm\b|\bdefensive\b/.test(t);
+  const base = () =>
+    /\bcommercial\b|\bwarehouse\b/.test(t)
+      ? "CF"
+      : /\bresidential\b|\bapartment\b|\bhouse\b|\bdwelling\b|\bduplex\b|\btownhouse\b|\bcondo\b|\bmobile home\b/.test(t)
+      ? "RF"
+      : "SF";
 
-  if (/\b(vehicle|car|auto)\s+fire\b/.test(s)) return "VF";
-  if (/\b(brush|grass|vegetation|wildland)\s+fire\b/.test(s)) return "VEG";
-  if (/\b(trash|rubbish|dumpster|refuse)\s+fire\b/.test(s)) return "GF";
+  // Specific non-structure fires first.
+  if (/\b(vehicle|car|auto|truck)\s+fire\b/.test(t)) return "VF";
+  if (/\b(brush|grass|vegetation|wildland|field)\s+fire\b/.test(t)) return "VEG";
+  if (/\b(trash|rubbish|dumpster|refuse|garbage)\s+fire\b/.test(t)) return "GF";
 
-  if (mentionsFire) {
-    const base = /\bcommercial\b/.test(s) ? "CF" : /\bresidential\b|\bapartment\b|\bhouse\b|\bdwelling\b/.test(s) ? "RF" : "SF";
-    return confirmed ? "W" + base : base;
-  }
-  if (/\bfire alarm\b|\balarm (sounding|activation|company)\b|\bfire alarm\b/.test(s)) return "FA";
-  if (/\bsmoke (investigation|detector|odor)\b|\bodor\b/.test(s)) return "SI";
-  if (/\b(sick|medical|ems|chest pain|difficulty breathing|unconscious|injured|cardiac|overdose|stroke|seizure)\b/.test(s)) {
-    return "ME";
-  }
+  // A GENUINE structure fire: a structure noun next to "fire" (either order), a
+  // "working fire", or fire with visible smoke/flames. The bare word "fire" alone
+  // is NOT enough here (that was the false-positive source) — it falls through to
+  // the medical check below and only then to a terse-fire fallback.
+  const genuineFire = new RegExp(String.raw`\b(?:${STRUCTURE_NOUN})\b[\w\s,]{0,15}\bfire\b`).test(t) ||
+    new RegExp(String.raw`\bfire\b[\w\s,]{0,15}\b(?:${STRUCTURE_NOUN})\b`).test(t) ||
+    /\bworking fire\b/.test(t) ||
+    /\bfire\b[\w\s,]{0,15}\b(?:showing|involved|flames)\b/.test(t) ||
+    /\b(?:smoke|flames) showing\b/.test(t);
+  if (genuineFire) return confirmed ? "W" + base() : base();
+
+  // Medical precedes the weak signals and the terse-fire fallback: a fire crew's
+  // medical run (stroke, sick person, "medical call") is not a fire lead.
+  if (MEDICAL_RE.test(t)) return "ME";
+
+  if (/\bfire alarm\b|\balarm (sounding|activation|company)\b|\bsmoke detector\b/.test(t)) return "FA";
+  if (/\bsmoke (investigation|detector|odor|in the)\b|\bodor of smoke\b/.test(t)) return "SI";
+
+  // Terse real fire ("Engine 1, Engine 2, 123 Main Street, fire"): a bare fire
+  // token survives only after boilerplate was stripped and medical ruled out.
+  if (/\bfire\b/.test(t)) return confirmed ? "W" + base() : base();
+
   return null;
 }
 

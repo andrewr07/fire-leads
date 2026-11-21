@@ -42,6 +42,31 @@ Deno.test("non-dispatch chatter yields nothing", () => {
   assertEquals(extractDispatch("Engine 3 is back in service at quarters"), null);
 });
 
+// Regression: fire-department boilerplate on the dispatch channel must not turn a
+// medical call into a structure fire (observed false positives: a stroke and a
+// "medical call" both scored as SF).
+Deno.test("a medical call on the fire channel is NOT a fire lead", () => {
+  const d = extractDispatch("Rockford Fire Department, Engine 2, respond to Stroke Charlie, 507 Glen Forest Drive");
+  assert(d !== null);
+  assertEquals(d!.type, "ME");
+  assertEquals(toScored(dispatchToIncident(d!, "x", "2026-11-18T12:00:00Z")!, DEFAULT_CONFIG), null);
+});
+
+Deno.test("a 'medical call' on the fire channel is NOT a fire lead", () => {
+  const d = extractDispatch("Harlem Fire Protection District, Engine 3, medical call, 7111 Bakari Road");
+  assert(d !== null);
+  assertEquals(d!.type, "ME");
+  assertEquals(toScored(dispatchToIncident(d!, "x", "2026-11-18T12:00:00Z")!, DEFAULT_CONFIG), null);
+});
+
+// Regression: the street name must not swallow filler words before the real
+// house number (observed: "2 respond to Stroke Charlie at 507 Glen Forest Drive").
+Deno.test("address extraction skips filler and picks the real street number", () => {
+  const d = extractDispatch("Engine 2 respond to a working fire at 507 Glen Forest Drive");
+  assert(d !== null);
+  assertEquals(d!.address, "507 Glen Forest Drive");
+});
+
 Deno.test("dispatchToIncident builds a scorable Tier 1 lead for a structure fire", () => {
   const d = extractDispatch("Engine 3, Truck 3, Rescue 3, Battalion 1, structure fire, 4905 South Wilton Place")!;
   const raw = dispatchToIncident(d, "rockford-2026-11-16-4905-south-wilton-place", "2026-11-16T20:00:00Z");

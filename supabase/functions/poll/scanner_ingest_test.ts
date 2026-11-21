@@ -2,6 +2,9 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
   type Call,
   type CallsClient,
+  capRun,
+  type CountyCfg,
+  runScannerCounties,
   runScannerIngest,
   scannerIncidentId,
   type Transcriber,
@@ -77,6 +80,94 @@ Deno.test("ingest transcribes, extracts, scores, and upserts only fire leads", a
   assertEquals(res.cursor, "cursor-42");
   assertEquals(store.runs.length, 1);
   assertEquals(store.runs[0].ok, true);
+});
+
+Deno.test("capRun: under the cap returns every call and leaves the cursor as-is", () => {
+  const calls = [call("a", "2026-11-16T20:00:00Z"), call("b", "2026-11-16T20:05:00Z")];
+  const r = capRun(calls, "9999", 60);
+  assertEquals(r.calls.length, 2);
+  assertEquals(r.cursor, "9999"); // full cursor preserved
+});
+
+Deno.test("capRun: over the cap keeps the oldest N and points the cursor at the last kept call", () => {
+  // Three calls, cap 2 -> keep the two oldest; cursor = unix ts of the 2nd.
+  const calls = [
+    call("a", "2026-11-16T20:00:00Z"),
+    call("b", "2026-11-16T20:05:00Z"),
+    call("c", "2026-11-16T20:10:00Z"),
+  ];
+  const r = capRun(calls, "9999", 2);
+  assertEquals(r.calls.map((c) => c.id), ["a", "b"]); // oldest two
+  assertEquals(r.cursor, String(Math.floor(Date.parse("2026-11-16T20:05:00Z") / 1000)));
+  assert(r.cursor !== "9999"); // not the full-batch cursor -> next run resumes the backlog
+});
+
+const counties: CountyCfg[] = [
+  { ctid: "691", agencyId: "WINNEBAGO_FIRE", city: "Rockford" },
+  { ctid: "594", agencyId: "BOONE_FIRE", city: "Belvidere" },
+];
+
+Deno.test("runScannerCounties: each county runs with ITS OWN cursor; results aggregate", async () => {
+  const seen: Record<string, string | null> = {};
+  const res = await runScannerCounties({
+    counties,
+    cursors: { "691": "100", "594": "200" },
+    runCounty: (c, sinceId) => {
+      seen[c.ctid] = sinceId;
+      return Promise.resolve({ processed: c.ctid === "691" ? 5 : 2, leads: c.ctid === "691" ? 2 : 1, cursor: c.ctid === "691" ? "150" : "250" });
+    },
+  });
+
+  assertEquals(seen["691"], "100"); // Winnebago got Winnebago's cursor
+  assertEquals(seen["594"], "200"); // Boone got Boone's cursor, not Winnebago's
+  assertEquals(res.processed, 7);
+  assertEquals(res.leads, 3);
+  assertEquals(res.cursors, { "691": "150", "594": "250" }); // both advanced
+  assertEquals(res.perCounty.every((p) => p.ok), true);
+});
+
+Deno.test("runScannerCounties: a missing cursor means first run (null) for that county", async () => {
+  const seen: Record<string, string | null> = {};
+  await runScannerCounties({
+    counties,
+    cursors: { "691": "100" }, // 594 absent
+    runCounty: (c, sinceId) => {
+      seen[c.ctid] = sinceId;
+      return Promise.resolve({ processed: 0, leads: 0, cursor: null });
+    },
+  });
+  assertEquals(seen["691"], "100");
+  assertEquals(seen["594"], null);
+});
+
+Deno.test("runScannerCounties: one county failing never stops the rest, and preserves its cursor", async () => {
+  const res = await runScannerCounties({
+    counties,
+    cursors: { "691": "100", "594": "200" },
+    runCounty: (c) => {
+      if (c.ctid === "691") throw new Error("groups_ctid HTTP 500");
+      return Promise.resolve({ processed: 3, leads: 1, cursor: "250" });
+    },
+  });
+
+  const win = res.perCounty.find((p) => p.ctid === "691")!;
+  const boone = res.perCounty.find((p) => p.ctid === "594")!;
+  assertEquals(win.ok, false);
+  assertEquals(win.error, "groups_ctid HTTP 500");
+  assertEquals(boone.ok, true);
+  assertEquals(boone.leads, 1);
+  assertEquals(res.cursors["691"], "100"); // failed county's cursor unchanged
+  assertEquals(res.cursors["594"], "250"); // healthy county advanced
+  assertEquals(res.leads, 1);
+});
+
+Deno.test("runScannerCounties: a null returned cursor leaves the prior cursor in place", async () => {
+  const res = await runScannerCounties({
+    counties: [{ ctid: "691", agencyId: "WINNEBAGO_FIRE", city: "Rockford" }],
+    cursors: { "691": "100" },
+    runCounty: () => Promise.resolve({ processed: 0, leads: 0, cursor: null }),
+  });
+  assertEquals(res.cursors["691"], "100");
 });
 
 Deno.test("repeated transmissions of the same fire collapse to one incident id", async () => {

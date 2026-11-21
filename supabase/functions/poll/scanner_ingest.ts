@@ -50,6 +50,23 @@ export function scannerIncidentId(agencyId: string, address: string, iso: string
   return `${slug(agencyId)}-${chicagoDay(iso)}-${slug(address)}`;
 }
 
+/**
+ * Cap a run to the oldest `max` calls so a single invocation never exceeds its
+ * time/cost budget (transcription is sequential). When capped, the cursor points
+ * at the LAST KEPT call so the next run continues the backlog instead of skipping
+ * ahead. `calls` must be sorted ascending by timestamp.
+ */
+export function capRun(
+  calls: Call[],
+  fullCursor: string | null,
+  max: number,
+): { calls: Call[]; cursor: string | null } {
+  if (calls.length <= max) return { calls, cursor: fullCursor };
+  const kept = calls.slice(0, max);
+  const lastTs = Math.floor(Date.parse(kept[kept.length - 1].timestamp) / 1000);
+  return { calls: kept, cursor: String(lastTs) };
+}
+
 export async function runScannerIngest(
   deps: ScannerDeps,
 ): Promise<{ processed: number; leads: number; cursor: string | null }> {
@@ -80,4 +97,70 @@ export async function runScannerIngest(
 
   await deps.store.recordRun({ agencyId: deps.agencyId, ok: true, incidentCount: leads });
   return { processed: calls.length, leads, cursor };
+}
+
+// ---- Multi-county orchestration ----
+// The scanner covers several counties (Winnebago + its neighbours that carry
+// Fire Dispatch on Broadcastify Calls). Each county has its OWN call stream and
+// therefore its OWN cursor; one county's bad run must never move another's
+// cursor or stop the batch.
+
+export type CountyCfg = { ctid: string; agencyId: string; city: string };
+
+export type CountyResult = {
+  ctid: string;
+  agencyId: string;
+  processed: number;
+  leads: number;
+  cursor: string | null;
+  ok: boolean;
+  error?: string;
+};
+
+export type ScannerCountiesDeps = {
+  counties: CountyCfg[];
+  /** Per-county cursor, keyed by ctid. A missing key = first run for that county. */
+  cursors: Record<string, string | null>;
+  /** Runs one county past its cursor (the serve wrapper injects the real ingest). */
+  runCounty: (
+    county: CountyCfg,
+    sinceId: string | null,
+  ) => Promise<{ processed: number; leads: number; cursor: string | null }>;
+};
+
+export async function runScannerCounties(
+  deps: ScannerCountiesDeps,
+): Promise<{ perCounty: CountyResult[]; cursors: Record<string, string | null>; processed: number; leads: number }> {
+  // Counties run CONCURRENTLY: each county transcribes its calls sequentially, so
+  // the invocation's wall-clock is bounded by the busiest single county rather than
+  // the sum — which keeps a 6-market run inside the edge-function time budget.
+  const perCounty = await Promise.all(deps.counties.map(async (county): Promise<CountyResult> => {
+    const sinceId = deps.cursors[county.ctid] ?? null;
+    try {
+      const r = await deps.runCounty(county, sinceId);
+      return { ctid: county.ctid, agencyId: county.agencyId, processed: r.processed, leads: r.leads, cursor: r.cursor, ok: true };
+    } catch (e) {
+      // Leave this county's cursor untouched so the next run re-pulls the same window.
+      return {
+        ctid: county.ctid,
+        agencyId: county.agencyId,
+        processed: 0,
+        leads: 0,
+        cursor: sinceId,
+        ok: false,
+        error: e instanceof Error ? e.message : String(e),
+      };
+    }
+  }));
+
+  const nextCursors: Record<string, string | null> = { ...deps.cursors };
+  let processed = 0;
+  let leads = 0;
+  for (const r of perCounty) {
+    processed += r.processed;
+    leads += r.leads;
+    if (r.ok && r.cursor !== null) nextCursors[r.ctid] = r.cursor; // advance only a healthy county with a real cursor
+  }
+
+  return { perCounty, cursors: nextCursors, processed, leads };
 }

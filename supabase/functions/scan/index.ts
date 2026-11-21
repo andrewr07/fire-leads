@@ -21,10 +21,42 @@
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { Config } from "../poll/config.ts";
 import { mintJwtNow } from "../poll/bcfy_jwt.ts";
-import { type Call, type CallsClient, runScannerIngest, type Transcriber } from "../poll/scanner_ingest.ts";
+import {
+  type Call,
+  type CallsClient,
+  capRun,
+  type CountyCfg,
+  runScannerCounties,
+  runScannerIngest,
+  type Transcriber,
+} from "../poll/scanner_ingest.ts";
 import type { ExistingIncident, IncidentRow, RunRecord, Store } from "../poll/poll_core.ts";
 
-const AGENCY_ID = "WINNEBAGO_FIRE";
+// A single invocation transcribes at most this many calls PER COUNTY (sequential
+// Whisper calls have a real time budget; counties themselves run concurrently). A
+// backlog drains over successive runs because the cursor only advances to the last
+// processed call. Kept modest so a busy multi-market run stays inside ~150s.
+const MAX_CALLS_PER_RUN = Number(Deno.env.get("SCAN_MAX_CALLS_PER_RUN") ?? "30");
+
+// Counties covered by the scanner. Each must (a) carry a Fire Dispatch (tagId 3)
+// group on Broadcastify Calls and (b) have an agencies row (incidents FK) seeded
+// disabled so the LAFD `poll` loop never touches it. ctids are Broadcastify county
+// ids; `city` is only a fallback label when a transcript names no city.
+// Verified on Calls (tagId 3, Nov 2026): Winnebago 4 groups, DeKalb 2, Boone 1,
+// Genesee/Flint 12, Lucas/Toledo 10, Mahoning/Youngstown 5. Flint/Toledo/Youngstown
+// added under a Broadcastify-approved multi-market license. Ogle (661) and
+// Stephenson (679) carry no Fire-Dispatch-tagged group on Calls — excluded.
+const COUNTIES: CountyCfg[] = [
+  // Rockford, IL market
+  { ctid: "691", agencyId: "WINNEBAGO_FIRE", city: "Rockford" },
+  { ctid: "594", agencyId: "BOONE_FIRE", city: "Belvidere" },
+  { ctid: "609", agencyId: "DEKALB_FIRE", city: "DeKalb" },
+  // Additional approved metros
+  { ctid: "1251", agencyId: "FLINT_FIRE", city: "Flint" }, // Genesee County, MI
+  { ctid: "2087", agencyId: "TOLEDO_FIRE", city: "Toledo" }, // Lucas County, OH
+  { ctid: "2089", agencyId: "YOUNGSTOWN_FIRE", city: "Youngstown" }, // Mahoning County, OH
+];
+
 const BCFY = "https://api.bcfy.io/calls/v1";
 
 function makeStore(sb: SupabaseClient): Store {
@@ -105,7 +137,7 @@ function makeBcfyCallsClient(creds: BcfyCreds, ctid: string, tagId: string): Cal
         }
       }
       calls.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
-      return { calls, cursor: String(maxTs) };
+      return capRun(calls, String(maxTs), MAX_CALLS_PER_RUN); // bound one invocation; backlog drains over runs
     },
   };
 }
@@ -150,27 +182,34 @@ Deno.serve(async () => {
     auth: { persistSession: false },
   });
 
-  const ctid = Deno.env.get("BROADCASTIFY_FIRE_CTID") ?? "691"; // Winnebago County
   const tagId = Deno.env.get("BROADCASTIFY_FIRE_TAGID") ?? "3"; // Fire Dispatch
   const transcribeUrl = Deno.env.get("TRANSCRIBE_URL") ?? "https://api.openai.com/v1/audio/transcriptions";
   const transcribeModel = Deno.env.get("TRANSCRIBE_MODEL") ?? "whisper-1";
 
-  const { data: cur } = await sb.from("config").select("value").eq("key", "scanner_cursor").maybeSingle();
-  const sinceId = (cur?.value ?? null) as string | null;
-  const { data: cityRow } = await sb.from("config").select("value").eq("key", "scanner_default_city").maybeSingle();
+  const transcriber = makeTranscriber(transcribeKey, transcribeUrl, transcribeModel);
+  const store = makeStore(sb);
 
-  const result = await runScannerIngest({
-    calls: makeBcfyCallsClient(creds, ctid, tagId),
-    transcriber: makeTranscriber(transcribeKey, transcribeUrl, transcribeModel),
-    store: makeStore(sb),
-    now: () => new Date(),
-    sinceId,
-    agencyId: AGENCY_ID,
-    defaultCity: (cityRow?.value as string) ?? "Rockford",
+  // Per-county cursors live in one config row: { "<ctid>": "<unix ts>" }.
+  const { data: curRow } = await sb.from("config").select("value").eq("key", "scanner_cursors").maybeSingle();
+  const cursors = (curRow?.value ?? {}) as Record<string, string | null>;
+
+  const result = await runScannerCounties({
+    counties: COUNTIES,
+    cursors,
+    runCounty: (c, sinceId) =>
+      runScannerIngest({
+        calls: makeBcfyCallsClient(creds, c.ctid, tagId),
+        transcriber,
+        store,
+        now: () => new Date(),
+        sinceId,
+        agencyId: c.agencyId,
+        defaultCity: c.city,
+      }),
   });
 
-  if (result.cursor && result.cursor !== sinceId) {
-    await sb.from("config").upsert({ key: "scanner_cursor", value: result.cursor }, { onConflict: "key" });
+  if (JSON.stringify(result.cursors) !== JSON.stringify(cursors)) {
+    await sb.from("config").upsert({ key: "scanner_cursors", value: result.cursors }, { onConflict: "key" });
   }
   return Response.json(result);
 });
