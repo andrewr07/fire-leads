@@ -7,8 +7,17 @@ import {
   runScannerCounties,
   runScannerIngest,
   scannerIncidentId,
+  scanAuthorized,
   type Transcriber,
 } from "./scanner_ingest.ts";
+
+Deno.test("scanAuthorized: only an exact match against a configured secret passes", () => {
+  assertEquals(scanAuthorized("s3cret", "s3cret"), true);
+  assertEquals(scanAuthorized("wrong", "s3cret"), false);
+  assertEquals(scanAuthorized(null, "s3cret"), false); // no header
+  assertEquals(scanAuthorized("s3cret", null), false); // not configured -> locked
+  assertEquals(scanAuthorized("", ""), false); // empty both -> locked
+});
 import { DEFAULT_CONFIG } from "./config.ts";
 import type { ExistingIncident, IncidentRow, RunRecord, Store } from "./poll_core.ts";
 

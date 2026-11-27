@@ -105,6 +105,16 @@ export async function runScannerIngest(
 // therefore its OWN cursor; one county's bad run must never move another's
 // cursor or stop the batch.
 
+/**
+ * `scan` spends money per call (Broadcastify credits + Whisper), so it must not be
+ * publicly invocable. Authorized only when a trigger secret is configured AND the
+ * caller presents the exact match. Fails CLOSED: an unconfigured secret denies.
+ */
+export function scanAuthorized(provided: string | null, expected: string | null): boolean {
+  if (!expected) return false;
+  return provided === expected;
+}
+
 export type CountyCfg = { ctid: string; agencyId: string; city: string };
 
 export type CountyResult = {

@@ -26,6 +26,7 @@ import {
   type CountyCfg,
   runScannerCounties,
   runScannerIngest,
+  scanAuthorized,
   type Transcriber,
 } from "../poll/scanner_ingest.ts";
 import type { ExistingIncident, IncidentRow, RunRecord, Store } from "../poll/poll_core.ts";
@@ -163,7 +164,20 @@ function makeTranscriber(key: string, url: string, model: string): Transcriber {
   };
 }
 
-Deno.serve(async () => {
+Deno.serve(async (req) => {
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+    auth: { persistSession: false },
+  });
+
+  // TRIGGER GATE (audit HIGH fix): scan spends money per call (Broadcastify
+  // credits + Whisper), so it must not be publicly invocable. Require the shared
+  // secret (config.scan_trigger_secret, service-role-only) as the x-scan-secret
+  // header. Checked FIRST, before any paid work, and fails closed.
+  const { data: secretRow } = await sb.from("config").select("value").eq("key", "scan_trigger_secret").maybeSingle();
+  if (!scanAuthorized(req.headers.get("x-scan-secret"), (secretRow?.value ?? null) as string | null)) {
+    return Response.json({ ok: false, error: "unauthorized" }, { status: 401 });
+  }
+
   // Verified mapping (scan-check auto-detected): the 32-char API Key is the HMAC
   // secret, the short key id is the JWT kid, the app id is the iss.
   const creds: BcfyCreds = {
@@ -178,10 +192,6 @@ Deno.serve(async () => {
       { status: 503 },
     );
   }
-
-  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
-    auth: { persistSession: false },
-  });
 
   const tagId = Deno.env.get("BROADCASTIFY_FIRE_TAGID") ?? "3"; // Fire Dispatch
   const transcribeUrl = Deno.env.get("TRANSCRIBE_URL") ?? "https://api.openai.com/v1/audio/transcriptions";
