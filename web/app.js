@@ -117,7 +117,7 @@ function renderRow(r) {
       ${retyped ? `<span class="badge retyped">re-typed: ${escapeHtml(r.type_history.join("→"))}</span>` : ""}
       <a href="${mapHref}" target="_blank" rel="noopener">map</a>
     </div>
-    <div class="sub">${escapeHtml(r.city ?? "")} · ${r.unit_count ?? 0} units · ${dur} · received ${fmtTime(r.received_at)}</div>
+    <div class="sub">${escapeHtml(r.city ?? "")} · ${r.unit_count ?? 0} apparatus · ${dur} · received ${fmtTime(r.received_at)}</div>
     <div class="ownerSlot"></div>`;
   const slot = el.querySelector(".ownerSlot");
   const btn = document.createElement("button");

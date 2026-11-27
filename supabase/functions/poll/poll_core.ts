@@ -31,6 +31,7 @@ export type IncidentRow = {
   score: number;
   traceable: boolean;
   last_seen_at: string;
+  transcript: string | null; // scanner source: the raw ASR text, for auditing. null for feed sources.
   raw: unknown;
   // NOTE: first_seen_at is intentionally absent — immutable, DB default on insert.
 };
@@ -57,6 +58,7 @@ export function buildRow(
   scored: NonNullable<ReturnType<typeof toScored>>,
   existing: ExistingIncident | null,
   now: Date,
+  transcript: string | null = null,
 ): IncidentRow {
   const typeChanged = existing !== null && existing.call_type !== scored.type;
   const type_history = existing === null
@@ -81,6 +83,7 @@ export function buildRow(
     score: scored.score,
     traceable: scored.traceable,
     last_seen_at: now.toISOString(),
+    transcript,
     raw: scored,
   };
 }

@@ -1,22 +1,20 @@
-// `scan` edge function — scanner+AI ingest for Winnebago County fire dispatch.
-// Cron-invoked. Discovers fire-dispatch groups in the county, pulls recent calls,
-// transcribes them, extracts structure fires, and upserts leads into the same
-// incidents table the console reads.
+// `scan` edge function — scanner+AI ingest for multi-market fire dispatch.
+// Cron-invoked. For each configured county: discovers fire-dispatch groups,
+// pulls recent calls, transcribes them, extracts structure fires, and upserts
+// leads into the same incidents table the console reads.
 //
 // SAFE-BY-DEFAULT DORMANT: 503s and does nothing unless the Broadcastify creds and
 // a transcription key are set.
 //
-// FILTER FUNNEL (coarse -> fine):
+// FILTER FUNNEL (coarse -> fine), per county:
 //   1. Source  : only groups tagged Fire Dispatch (tagId 3) in the county (ctid).
-//   2. Time    : only calls newer than the last cursor (archives lag ~15 min).
-//   3. Content : transcribe -> extractDispatch classifies the call; non-fire
-//                (medical, vehicle, brush, trash, chatter) is dropped.
+//   2. Time    : only calls newer than that county's cursor (archives lag ~15 min).
+//   3. Content : transcribe -> extractDispatch classifies the call; non-fire dropped.
 //   4. Address : a lead must have a real street address (no freeway/placeholder).
-//   5. Dedup   : many transmissions about one fire collapse to one incident
-//                (agency + Central-day + address).
+//   5. Dedup   : many transmissions about one fire collapse to one incident.
+// Each county has its OWN cursor; one county failing never moves another's cursor.
 // Steps 3–5 live in scanner_ingest.ts / scanner_extract.ts / scoring.ts and are
-// config-driven (the `config` table's capture lists + score weights), tunable
-// without a redeploy.
+// config-driven (the `config` table's capture lists + score weights).
 
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { Config } from "../poll/config.ts";
@@ -41,20 +39,23 @@ const MAX_CALLS_PER_RUN = Number(Deno.env.get("SCAN_MAX_CALLS_PER_RUN") ?? "30")
 // Counties covered by the scanner. Each must (a) carry a Fire Dispatch (tagId 3)
 // group on Broadcastify Calls and (b) have an agencies row (incidents FK) seeded
 // disabled so the LAFD `poll` loop never touches it. ctids are Broadcastify county
-// ids; `city` is only a fallback label when a transcript names no city.
+// ids. `city` is the COVERAGE AREA (county + state), NOT a specific town: these
+// feeds are county-wide and cover many municipalities, so stamping one city (e.g.
+// "Youngstown" on a Mahoning Co. lead that's really in Sebring) is wrong. The real
+// town would need to be extracted from the transcript — a future enhancement.
 // Verified on Calls (tagId 3, Nov 2026): Winnebago 4 groups, DeKalb 2, Boone 1,
 // Genesee/Flint 12, Lucas/Toledo 10, Mahoning/Youngstown 5. Flint/Toledo/Youngstown
 // added under a Broadcastify-approved multi-market license. Ogle (661) and
 // Stephenson (679) carry no Fire-Dispatch-tagged group on Calls — excluded.
 const COUNTIES: CountyCfg[] = [
   // Rockford, IL market
-  { ctid: "691", agencyId: "WINNEBAGO_FIRE", city: "Rockford" },
-  { ctid: "594", agencyId: "BOONE_FIRE", city: "Belvidere" },
-  { ctid: "609", agencyId: "DEKALB_FIRE", city: "DeKalb" },
+  { ctid: "691", agencyId: "WINNEBAGO_FIRE", city: "Winnebago County, IL" },
+  { ctid: "594", agencyId: "BOONE_FIRE", city: "Boone County, IL" },
+  { ctid: "609", agencyId: "DEKALB_FIRE", city: "DeKalb County, IL" },
   // Additional approved metros
-  { ctid: "1251", agencyId: "FLINT_FIRE", city: "Flint" }, // Genesee County, MI
-  { ctid: "2087", agencyId: "TOLEDO_FIRE", city: "Toledo" }, // Lucas County, OH
-  { ctid: "2089", agencyId: "YOUNGSTOWN_FIRE", city: "Youngstown" }, // Mahoning County, OH
+  { ctid: "1251", agencyId: "FLINT_FIRE", city: "Genesee County, MI" },
+  { ctid: "2087", agencyId: "TOLEDO_FIRE", city: "Lucas County, OH" },
+  { ctid: "2089", agencyId: "YOUNGSTOWN_FIRE", city: "Mahoning County, OH" },
 ];
 
 const BCFY = "https://api.bcfy.io/calls/v1";

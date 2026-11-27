@@ -85,9 +85,18 @@ export function extractDispatch(transcript: string): Dispatch | null {
   const m = transcript.match(ADDRESS_RE);
   const address = m ? m[0].replace(/\s+/g, " ").trim() : null;
 
+  // De-dupe apparatus: dispatch audio repeats the assignment, so the same rig is
+  // mentioned several times. Count DISTINCT units (case-insensitive) with
+  // normalized casing, or the unit count — and the severity score — inflate.
   const units: RawUnit[] = [];
+  const seen = new Set<string>();
   for (const u of transcript.matchAll(UNIT_RE)) {
-    units.push({ id: `${u[1]} ${u[2]}`, status: null });
+    const rig = u[1].charAt(0).toUpperCase() + u[1].slice(1).toLowerCase();
+    const id = `${rig} ${u[2]}`;
+    const key = id.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    units.push({ id, status: null });
   }
 
   return { type, address, units };

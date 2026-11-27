@@ -67,6 +67,23 @@ Deno.test("address extraction skips filler and picks the real street number", ()
   assertEquals(d!.address, "507 Glen Forest Drive");
 });
 
+// Regression: dispatch audio repeats the apparatus assignment (dispatcher reads it
+// twice, or two transmissions merge), which previously inflated the unit count and
+// the severity score (Toledo: 8 real rigs counted as 17 -> score 65).
+Deno.test("repeated apparatus mentions collapse to DISTINCT units", () => {
+  const d = extractDispatch(
+    "Engine 13, Engine 6, Rescue 6, working structure fire 1708 Star Avenue. Repeating: Engine 13, Engine 6, Rescue 6",
+  )!;
+  assertEquals(d.units.length, 3);
+  assertEquals(d.units.map((u) => u.id).sort(), ["Engine 13", "Engine 6", "Rescue 6"]);
+});
+
+Deno.test("apparatus de-dup is case-insensitive and normalizes casing", () => {
+  const d = extractDispatch("structure fire, 50 Hartley Road, Squad 4, squad 4, SQUAD 4, Engine 1, engine 1")!;
+  assertEquals(d.units.length, 2);
+  assertEquals(d.units.map((u) => u.id).sort(), ["Engine 1", "Squad 4"]);
+});
+
 Deno.test("dispatchToIncident builds a scorable Tier 1 lead for a structure fire", () => {
   const d = extractDispatch("Engine 3, Truck 3, Rescue 3, Battalion 1, structure fire, 4905 South Wilton Place")!;
   const raw = dispatchToIncident(d, "rockford-2026-11-16-4905-south-wilton-place", "2026-11-16T20:00:00Z");

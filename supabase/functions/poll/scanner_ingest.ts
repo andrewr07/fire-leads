@@ -91,7 +91,7 @@ export async function runScannerIngest(
     if (scored === null) continue; // non-capture type (medical, vehicle, ...) dropped
 
     const existing = await deps.store.getExisting(id);
-    await deps.store.upsertIncident(buildRow(deps.agencyId, scored, existing, deps.now()));
+    await deps.store.upsertIncident(buildRow(deps.agencyId, scored, existing, deps.now(), transcript));
     leads++;
   }
 
