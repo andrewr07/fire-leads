@@ -20,8 +20,12 @@ export function decideTrace(opts: {
   hasToken: boolean;
   tracedTodayCount: number;
   cap: number;
+  publicAccess?: boolean; // config.trace_public: when true, skip the allowlist (demo mode)
 }): TraceDecision {
-  if (!checkAccess(opts.userId, opts.allowed)) return { deny: "unauthorized" };
+  // publicAccess opens trace to anyone (for a public/no-login demo). The daily cap
+  // still bounds the spend and the token must still be present — only the allowlist
+  // is bypassed.
+  if (!opts.publicAccess && !checkAccess(opts.userId, opts.allowed)) return { deny: "unauthorized" };
   if (opts.cached) return { allow: true }; // free, works without token or headroom
   if (!opts.hasToken) return { deny: "no_token" };
   if (!checkCap(opts.tracedTodayCount, opts.cap)) return { deny: "cap" };

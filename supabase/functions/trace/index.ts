@@ -14,7 +14,7 @@
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { decideTrace } from "./gate.ts";
 
-type TraceConfig = { traceDailyCap: number; traceAllowedUserIds: string[] };
+type TraceConfig = { traceDailyCap: number; traceAllowedUserIds: string[]; tracePublic: boolean };
 
 type Addr = { num: string; street: string; unit?: string; city: string; state: string; zip: string };
 type OwnerResult = Record<string, unknown> & { name?: string | null; phones?: unknown[] };
@@ -33,12 +33,16 @@ export function addressKey(a: Addr): string {
 }
 
 async function loadTraceConfig(sb: SupabaseClient): Promise<TraceConfig> {
-  const { data, error } = await sb.from("config").select("key,value").in("key", ["trace_daily_cap", "trace_allowed_user_ids"]);
+  const { data, error } = await sb.from("config").select("key,value").in(
+    "key",
+    ["trace_daily_cap", "trace_allowed_user_ids", "trace_public"],
+  );
   if (error) throw error;
   const byKey = new Map((data ?? []).map((r) => [r.key as string, r.value]));
   return {
     traceDailyCap: Number(byKey.get("trace_daily_cap")),
     traceAllowedUserIds: (byKey.get("trace_allowed_user_ids") ?? []) as string[],
+    tracePublic: Boolean(byKey.get("trace_public") ?? false),
   };
 }
 
@@ -150,6 +154,7 @@ Deno.serve(async (req) => {
       hasToken,
       tracedTodayCount,
       cap: cfg.traceDailyCap,
+      publicAccess: cfg.tracePublic,
     });
 
     if ("deny" in decision) {

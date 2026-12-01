@@ -55,6 +55,13 @@ Deno.test("cached lookup bypasses token and cap", () => {
   assertEquals(d, { allow: true });
 });
 
+Deno.test("publicAccess bypasses the allowlist but keeps token + cap guards", () => {
+  const base = { userId: null, allowed: [], cached: false, hasToken: true, cap: 50, publicAccess: true };
+  assertEquals(decideTrace({ ...base, tracedTodayCount: 0 }), { allow: true }); // anon allowed
+  assertEquals(decideTrace({ ...base, tracedTodayCount: 50 }), { deny: "cap" }); // still capped
+  assertEquals(decideTrace({ ...base, hasToken: false, tracedTodayCount: 0 }), { deny: "no_token" }); // still needs token
+});
+
 Deno.test("cached lookup still requires an authorized user", () => {
   const d = decideTrace({
     userId: "stranger",

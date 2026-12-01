@@ -147,7 +147,7 @@ function renderOwner(slot, r) {
 
 async function doTrace(r, slot, btn, force) {
   btn.disabled = true; btn.textContent = "Tracing…";
-  const parts = parseAddress(r.address);
+  const parts = parseAddress(r.address, r.city);
   const { data, error } = await sb.functions.invoke("trace", { body: { ...parts, force } });
   if (error) { btn.disabled = false; btn.textContent = "Trace failed — retry"; return; }
   Object.assign(r, {
@@ -159,10 +159,18 @@ async function doTrace(r, slot, btn, force) {
   btn.disabled = false; btn.textContent = "Re-trace";
 }
 
-function parseAddress(address) {
-  // LAFD = City of LA; the feed's "city" is a neighborhood, not a mailing city.
+function parseAddress(address, cityLabel) {
   const m = (address ?? "").match(/^(\d+)\s+(.*)$/);
-  return { num: m ? m[1] : "", street: m ? m[2] : (address ?? ""), city: "Los Angeles", state: "CA", zip: "" };
+  const num = m ? m[1] : "";
+  const street = m ? m[2] : (address ?? "");
+  // Scanner leads carry "<County> County, ST"; derive the state from that and use
+  // the county text as the city (best effort — the real town isn't extracted yet).
+  // LAFD leads carry a neighborhood (always City of LA), so fall back to LA/CA.
+  const sm = (cityLabel ?? "").match(/,\s*([A-Za-z]{2})\s*$/);
+  if (sm) {
+    return { num, street, city: (cityLabel ?? "").replace(/,\s*[A-Za-z]{2}\s*$/, "").trim(), state: sm[1].toUpperCase(), zip: "" };
+  }
+  return { num, street, city: "Los Angeles", state: "CA", zip: "" };
 }
 
 // ---- CSV export ----
