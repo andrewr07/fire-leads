@@ -3,3 +3,7 @@ node_modules/
 .env
 .env.*
 *.log
+
+# Generated lead exports — contain real owner PII (skip-trace results); never commit.
+exports/
+~$*

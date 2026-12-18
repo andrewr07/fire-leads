@@ -7,7 +7,9 @@
 
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { Config } from "./config.ts";
+import type { RawIncident } from "./pulsepoint.ts";
 import { fetchLafdIncidents } from "./lafd_rss.ts";
+import { fetchSeattleIncidents } from "./seattle_fire.ts";
 import {
   type ExistingIncident,
   type IncidentRow,
@@ -15,6 +17,18 @@ import {
   type RunRecord,
   type Store,
 } from "./poll_core.ts";
+
+// Feed registry: each enabled agency (from the DB) routes to its adapter. Both
+// emit RawIncident[] into the same scoring/upsert path. An enabled agency with no
+// adapter here yields nothing (scanner agencies are DB-disabled, so untouched).
+// `windowHours` is an optional backfill knob (Seattle SODA supports a time window);
+// cron omits it (default 24h), an ops call may pass a larger window to backfill.
+function feeds(windowHours?: number): Record<string, () => Promise<RawIncident[]>> {
+  return {
+    LAFD: () => fetchLafdIncidents(),
+    SEATTLE_FIRE: () => fetchSeattleIncidents(windowHours ? { windowHours } : {}),
+  };
+}
 
 function makeStore(sb: SupabaseClient): Store {
   return {
@@ -68,7 +82,7 @@ function makeStore(sb: SupabaseClient): Store {
   };
 }
 
-Deno.serve(async () => {
+Deno.serve(async (req) => {
   if (Deno.env.get("COLLECTION_ENABLED") === "false") {
     return Response.json({ ok: false, disabled: true, reason: "collection paused (COLLECTION_ENABLED=false)" }, { status: 503 });
   }
@@ -79,9 +93,14 @@ Deno.serve(async () => {
     { auth: { persistSession: false } },
   );
 
-  // LAFD is a single citywide feed; fetchLafdIncidents ignores the agency id.
+  // Optional { "window_hours": N } backfill override (cron sends none -> 24h default).
+  const body = await req.json().catch(() => ({})) as { window_hours?: number };
+  const windowHours = Number(body.window_hours) > 0 ? Number(body.window_hours) : undefined;
+  const FEEDS = feeds(windowHours);
+
+  // Route each enabled agency to its feed adapter (LAFD, Seattle, ...).
   const result = await runPoll({
-    fetchAgency: () => fetchLafdIncidents(),
+    fetchAgency: (agencyId) => (FEEDS[agencyId] ?? (() => Promise.resolve([] as RawIncident[])))(),
     store: makeStore(sb),
     now: () => new Date(),
   });

@@ -1,11 +1,22 @@
 # Fire Leads v2
 
-Real-time LA fire-dispatch → daily restoration-lead console. LAFD official RSS
-poller (Supabase cron + Deno edge fn) → scored `incidents` → login-gated static
-console with Tracerfy skip-trace and CSV export.
+Real-time fire-dispatch → daily restoration-lead console. Free public feeds
+(Supabase cron + Deno edge fn) → scored `incidents` → login-gated static console
+with skip-trace and CSV export.
 
-**Data source:** LAFD's official public incident RSS feed
-(`lafd.org/alerts-rss.xml`) — license-clean, no key, no bot-block. Validated
+**Live free feed sources (both license-clean, no key, meant for polling):**
+- **Los Angeles** — LAFD official incident RSS (`lafd.org/alerts-rss.xml`),
+  `functions/poll/lafd_rss.ts`. Carries apparatus counts → full severity scoring.
+- **Seattle** — SFD "Real-Time Fire 911 Calls" open data (Socrata `kzjm-xkqj`),
+  `functions/poll/seattle_fire.ts`. Captures structure/residential/commercial/
+  chimney/garage fires. NOTE: this feed has no apparatus count or close time, so
+  Seattle fires score on the type base only (~Cold/Warm) — tune base weights in the
+  `config` table if they should rank higher.
+
+The `poll` function routes each **enabled** agency (DB `agencies` table) to its
+adapter via the `FEEDS` map; adding a city = one adapter + one enabled agency row.
+A `{ "window_hours": N }` body on `poll` backfills a wider window (Seattle only;
+cron omits it → 24h). Validated
 end-to-end on live data (`deno run -A scripts/demo_live.ts`). The PulsePoint
 module (`pulsepoint.ts`) remains as an alternate seam but is unused: PulsePoint's
 terms forbid extraction for this use.
