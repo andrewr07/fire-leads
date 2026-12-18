@@ -28,7 +28,7 @@ export const DEFAULT_CONFIG: Config = {
   captureTier1: ["SF", "RF", "CF", "WSF", "WRF", "WCF", "WF", "AF", "CHIM", "ELF", "EX", "SC", "TCS"],
   captureTier2: ["FA", "SI", "SD", "WFA", "FL", "WE"],
   scoreWeights: {
-    base: { confirmed: 50, plainFire: 35, otherTier1: 20, tier2: 5 },
+    base: { confirmed: 50, plainFire: 40, otherTier1: 20, tier2: 5 },
     confirmedCodes: ["WSF", "WRF", "WCF", "WF"],
     plainFireCodes: ["SF", "RF", "CF"],
     perUnit: 3,

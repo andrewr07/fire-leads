@@ -35,8 +35,8 @@ Deno.test("confirmed fire, 16 units, 90 min on scene is Hot", () => {
   assertEquals(severityLabel(score, CFG), "Hot");
 });
 
-Deno.test("plain SF with no units or duration scores base 35", () => {
-  assertEquals(scoreIncident(raw({ type: "SF" }), 1, CFG), 35);
+Deno.test("plain SF with no units or duration scores base 40", () => {
+  assertEquals(scoreIncident(raw({ type: "SF" }), 1, CFG), 40);
 });
 
 Deno.test("quick-clear low-unit incident is halved", () => {
@@ -46,8 +46,8 @@ Deno.test("quick-clear low-unit incident is halved", () => {
     receivedAt: "2026-11-15T07:00:00Z",
     closedAt: "2026-11-15T07:12:00Z",
   });
-  // (35 base + 6 units + 2 duration) / 2 = 21.5 -> 22
-  assertEquals(scoreIncident(i, 1, CFG), 22);
+  // (40 base + 6 units + 2 duration) / 2 = 24
+  assertEquals(scoreIncident(i, 1, CFG), 24);
 });
 
 Deno.test("vehicle fire is dropped by classify", () => {

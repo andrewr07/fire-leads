@@ -116,7 +116,7 @@ grant select on leads_day to authenticated;
 insert into config (key, value) values
   ('capture_tier1', '["SF","RF","CF","WSF","WRF","WCF","WF","AF","CHIM","ELF","EX","SC","TCS"]'),
   ('capture_tier2', '["FA","SI","SD","WFA","FL","WE"]'),
-  ('score_weights', '{"base":{"confirmed":50,"plainFire":35,"otherTier1":20,"tier2":5},"confirmedCodes":["WSF","WRF","WCF","WF"],"plainFireCodes":["SF","RF","CF"],"perUnit":3,"unitCap":30,"perDurationBucket":1,"durationBucketMin":6,"durationCap":20,"quickClearMaxMin":15,"quickClearMaxUnits":2}'),
+  ('score_weights', '{"base":{"confirmed":50,"plainFire":40,"otherTier1":20,"tier2":5},"confirmedCodes":["WSF","WRF","WCF","WF"],"plainFireCodes":["SF","RF","CF"],"perUnit":3,"unitCap":30,"perDurationBucket":1,"durationBucketMin":6,"durationCap":20,"quickClearMaxMin":15,"quickClearMaxUnits":2}'),
   ('thresholds', '{"hot":70,"warm":40}'),
   ('trace_daily_cap', '50'),
   ('trace_allowed_user_ids', '[]')
