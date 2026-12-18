@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Fire Leads — LA</title>
+  <title>Fire Leads</title>
   <style>
     :root {
       --bg: #f4f5f7; --panel: #ffffff; --ink: #1b2430; --muted: #6b7684;
@@ -41,12 +41,17 @@
     .row .sub { color: var(--muted); font-size: 13px; margin-top: 3px; }
     .badge { font-size: 11px; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }
     .badge.retyped { border-color: var(--warm); color: var(--warm); }
+    .badge.market { border-color: var(--accent); color: var(--accent); font-weight: 600; }
     .badge.dnc { border-color: var(--bad); color: var(--bad); font-weight: 650; }
+    .row .cue { margin-top: 6px; font-size: 13.5px; line-height: 1.45; }
+    .row .cue strong { color: var(--ink); }
     button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 8px; padding: 6px 12px; }
     button.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }
     button:disabled { opacity: .5; cursor: not-allowed; }
     a { color: var(--accent); }
-    .controls { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+    .controls { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+    .controls label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; }
+    .controls select { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); }
     .owner { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 14px; }
     label.toggle { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 14px; }
     /* login */
@@ -75,7 +80,7 @@
   <!-- Console -->
   <div id="app" class="hidden">
     <header>
-      <h1>🔥 Fire Leads — LA</h1>
+      <h1>🔥 Fire Leads</h1>
       <span id="pollMeta" class="meta"></span>
       <span class="spacer"></span>
       <span id="who" class="meta"></span>
@@ -84,15 +89,15 @@
     <main>
       <div id="banner"></div>
       <div class="controls">
-        <button id="prevDay">◀ Prev</button>
-        <strong id="dayLabel"></strong>
-        <button id="nextDay">Next ▶</button>
+        <label>Date <select id="dateFilter"></select></label>
+        <label>Market <select id="marketFilter"></select></label>
+        <span id="countLabel" class="meta"></span>
         <span class="spacer" style="flex:1"></span>
         <label class="toggle"><input type="checkbox" id="tier2Toggle" /> Show context calls (Tier 2)</label>
         <button id="csvBtn">Export CSV</button>
       </div>
       <div id="leads"></div>
-      <div id="empty" class="banner info hidden">No captured leads for this day.</div>
+      <div id="empty" class="banner info hidden">No leads match these filters.</div>
       <p class="disclaimer" id="disclaimer">
         Leads are fire-dispatch records for your use only. Cold-contacting fire victims is
         regulated (TCPA / DNC and some local anti-solicitation rules) — you own compliance.

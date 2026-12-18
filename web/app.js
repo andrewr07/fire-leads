@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.58.0";
 import { toCsv } from "./csv.js";
+import { callCue, marketFor, plainType, severityLabel } from "./leads.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -16,21 +17,10 @@ try {
 const configured = !!(SUPABASE_URL && SUPABASE_ANON_KEY && !SUPABASE_URL.includes("YOUR-PROJECT"));
 const sb = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
-// ---- LA day helpers ----
-function laDay(d) {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit",
-  }).format(d);
-}
-function shiftDay(ymd, delta) {
-  const d = new Date(ymd + "T12:00:00Z");
-  d.setUTCDate(d.getUTCDate() + delta);
-  return laDay(d);
-}
-
-let currentDay = laDay(new Date());
-let tier2 = false;
-let currentRows = [];
+// Full loaded dataset (both tiers, newest first) + the active filter state. Filtering
+// happens in the browser over this set, so changing a filter never re-queries.
+let allRows = [];
+const view = { day: "all", market: "all", tier2: false };
 
 // ---- auth ----
 async function refreshAuth() {
@@ -49,7 +39,7 @@ function showApp(user) {
   $("app").classList.remove("hidden");
   $("who").textContent = user?.email ?? "";
   loadStaleness();
-  loadDay();
+  loadLeads();
 }
 
 $("loginForm")?.addEventListener("submit", async (e) => {
@@ -77,47 +67,76 @@ async function loadStaleness() {
   }
 }
 
-// ---- day view ----
-$("prevDay").addEventListener("click", () => { currentDay = shiftDay(currentDay, -1); loadDay(); });
-$("nextDay").addEventListener("click", () => { currentDay = shiftDay(currentDay, 1); loadDay(); });
-$("tier2Toggle").addEventListener("change", (e) => { tier2 = e.target.checked; loadDay(); });
+// ---- load every lead once, newest first ----
+async function loadLeads() {
+  const leads = $("leads");
+  const { data, error } = await sb.from("leads_day").select("*").order("received_at", { ascending: false });
+  if (error) { leads.innerHTML = `<div class="banner stale">${error.message}</div>`; return; }
+  allRows = data ?? [];
+  buildFilters();
+  applyFilters();
+}
 
-async function loadDay() {
-  $("dayLabel").textContent = currentDay;
-  let q = sb.from("leads_day").select("*").eq("day", currentDay).order("score", { ascending: false });
-  if (!tier2) q = q.eq("tier", 1);
-  const { data, error } = await q;
+function buildFilters() {
+  const days = [...new Set(allRows.map((r) => r.day))].sort().reverse();
+  fillSelect($("dateFilter"), [["all", "All dates"], ...days.map((d) => [d, d])], view.day);
+  const markets = [...new Set(allRows.map(marketFor))].sort();
+  fillSelect($("marketFilter"), [["all", "All markets"], ...markets.map((m) => [m, m])], view.market);
+}
+
+function fillSelect(sel, pairs, selected) {
+  sel.innerHTML = "";
+  for (const [val, text] of pairs) {
+    const o = document.createElement("option");
+    o.value = val; o.textContent = text;
+    if (val === selected) o.selected = true;
+    sel.appendChild(o);
+  }
+}
+
+// Rows for the current filters: tier (unless Tier 2 shown), then date, then market.
+function currentView() {
+  return allRows.filter((r) =>
+    (view.tier2 || r.tier === 1) &&
+    (view.day === "all" || r.day === view.day) &&
+    (view.market === "all" || marketFor(r) === view.market)
+  );
+}
+
+function applyFilters() {
+  const rows = currentView();
   const leads = $("leads");
   leads.innerHTML = "";
-  if (error) { leads.innerHTML = `<div class="banner stale">${error.message}</div>`; return; }
-  currentRows = data ?? [];
-  $("empty").classList.toggle("hidden", currentRows.length > 0);
-  for (const r of currentRows) leads.appendChild(renderRow(r));
+  $("empty").classList.toggle("hidden", rows.length > 0);
+  $("countLabel").textContent = `${rows.length} lead${rows.length === 1 ? "" : "s"}`;
+  for (const r of rows) leads.appendChild(renderRow(r));
 }
 
-function labelFor(score) {
-  if (score >= 70) return "Hot";
-  if (score >= 40) return "Warm";
-  return "Cold";
-}
+$("dateFilter").addEventListener("change", (e) => { view.day = e.target.value; applyFilters(); });
+$("marketFilter").addEventListener("change", (e) => { view.market = e.target.value; applyFilters(); });
+$("tier2Toggle").addEventListener("change", (e) => { view.tier2 = e.target.checked; applyFilters(); });
 
 function renderRow(r) {
   const el = document.createElement("div");
   el.className = "row";
+  const sev = severityLabel(r.score);
   const retyped = Array.isArray(r.type_history) && r.type_history.length > 1;
   const mapHref = (r.lat && r.lon)
     ? `https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lon}`
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((r.address ?? "") + " " + (r.city ?? ""))}`;
-  const dur = r.duration_min != null ? `${r.duration_min} min` : "active";
+  const dur = r.duration_min != null ? `on scene ${r.duration_min} min` : "active";
+  const apparatus = r.unit_count ? `${r.unit_count} apparatus` : "apparatus n/a";
   el.innerHTML = `
     <div class="top">
-      <span class="pill ${labelFor(r.score)}">${labelFor(r.score)} · ${r.score}</span>
+      <span class="pill ${sev}">${sev} · ${r.score}</span>
       <span class="addr">${escapeHtml(r.address ?? "(no address)")}</span>
-      <span class="badge">${escapeHtml(r.call_type)}</span>
+      <span class="badge market">${escapeHtml(marketFor(r))}</span>
+      <span class="badge" title="${escapeHtml(plainType(r.call_type))}">${escapeHtml(r.call_type)}</span>
       ${retyped ? `<span class="badge retyped">re-typed: ${escapeHtml(r.type_history.join("→"))}</span>` : ""}
       <a href="${mapHref}" target="_blank" rel="noopener">map</a>
     </div>
-    <div class="sub">${escapeHtml(r.city ?? "")} · ${r.unit_count ?? 0} apparatus · ${dur} · received ${fmtTime(r.received_at)}</div>
+    <div class="cue"><strong>${escapeHtml(plainType(r.call_type))}</strong> — ${escapeHtml(callCue(r))}</div>
+    <div class="sub">${escapeHtml(r.city ?? "")} · ${apparatus} · ${dur} · ${fmtTime(r.received_at)}</div>
     <div class="ownerSlot"></div>`;
   const slot = el.querySelector(".ownerSlot");
   const btn = document.createElement("button");
@@ -173,15 +192,17 @@ function parseAddress(address, cityLabel) {
   return { num, street, city: "Los Angeles", state: "CA", zip: "" };
 }
 
-// ---- CSV export ----
+// ---- CSV export (whatever is currently filtered) ----
 $("csvBtn").addEventListener("click", () => {
-  const cols = ["day", "score", "call_type", "address", "city", "unit_count", "duration_min",
-    "received_at", "closed_at", "traceable", "owner_name", "owner_phone", "owner_dnc", "owner_litigator"];
-  const csv = toCsv(currentRows, cols);
+  const rows = currentView().map((r) => ({ ...r, market: marketFor(r), fire_type: plainType(r.call_type) }));
+  const cols = ["day", "received_at", "market", "city", "fire_type", "call_type", "score",
+    "address", "unit_count", "duration_min", "traceable", "owner_name", "owner_phone", "owner_dnc", "owner_litigator"];
+  const csv = toCsv(rows, cols);
   const blob = new Blob([csv], { type: "text/csv" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `fire-leads-${currentDay}.csv`;
+  const tag = view.day === "all" ? "all" : view.day;
+  a.download = `fire-leads-${tag}.csv`;
   a.click();
   URL.revokeObjectURL(a.href);
 });
